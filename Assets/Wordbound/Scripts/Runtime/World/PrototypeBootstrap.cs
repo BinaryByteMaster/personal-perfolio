@@ -33,9 +33,9 @@ namespace Wordbound
         {
             VocabularyService.Engine.History.Clear();
             BuildRoom();
-            var player = BuildPlayer(new Vector3(0f, 1f, -12f));
-            BuildCamera(player.transform);
-            BuildLight();
+            var player = WordboundRig.BuildPlayer(new Vector3(0f, 1f, -12f), starterItems, spawnPet);
+            WordboundRig.BuildCamera(player.transform);
+            WordboundRig.BuildLight();
             BuildProps();
             BuildEnemies();
             BuildNpcs();
@@ -65,78 +65,6 @@ namespace Wordbound
             };
             foreach (var c in cover)
                 Prim.Make(PrimitiveType.Cube, "Cover Wall", c, new Vector3(3f, 1.5f, 1f), Wall * 1.1f, root);
-        }
-
-        // ---- Player ------------------------------------------------------------------------------
-        GameObject BuildPlayer(Vector3 at)
-        {
-            var p = Prim.Make(PrimitiveType.Capsule, "Wizard", at, Vector3.one, new Color(0.65f, 0.35f, 0.95f));
-            Destroy(p.GetComponent<Collider>()); // CharacterController is the collider
-            var hat = Prim.Make(PrimitiveType.Cylinder, "Hat", at + Vector3.up * 1.15f, new Vector3(0.9f, 0.15f, 0.9f),
-                new Color(0.45f, 0.2f, 0.75f), p.transform, keepCollider: false);
-            hat.transform.localPosition = new Vector3(0f, 1.05f, 0f);
-            var staff = Prim.Make(PrimitiveType.Cube, "Staff Tip", at, new Vector3(0.2f, 0.2f, 0.2f),
-                new Color(0.85f, 0.5f, 1f), p.transform, keepCollider: false);
-            staff.transform.localPosition = new Vector3(0.45f, 0.4f, 0.4f);
-
-            var cc = p.AddComponent<CharacterController>();
-            cc.height = 2f;
-            cc.radius = 0.45f;
-            var health = p.AddComponent<Health>();
-            health.team = Team.Player;
-            health.SetMaxHealth(100f, refill: true);
-            p.AddComponent<Mana>();
-            p.AddComponent<StatusEffects>();
-            p.AddComponent<PlayerBuffs>();
-            p.AddComponent<PlayerProgress>();
-            var inventory = p.AddComponent<Inventory>();
-            p.AddComponent<PlayerController>();
-            var caster = p.AddComponent<WordCaster>();
-
-            if (starterItems)
-                foreach (VocabItemType t in System.Enum.GetValues(typeof(VocabItemType)))
-                    inventory.Add(t, 1, announce: false);
-
-            if (spawnPet)
-            {
-                var pet = Prim.Make(PrimitiveType.Sphere, "Pet: Phoenix", at + new Vector3(-1f, 1.4f, -1f),
-                    Vector3.one * 0.5f, Prim.ElementColor(Element.Fire), keepCollider: false);
-                var comp = pet.AddComponent<PetCompanion>();
-                comp.owner = p.transform;
-                comp.element = Element.Fire;
-                caster.companion = comp;
-            }
-
-            health.Died += () => MessageFeed.Post("You fell! Stop and press Play to try again.", MessageFeed.Bad, 30f);
-            return p;
-        }
-
-        void BuildCamera(Transform target)
-        {
-            var cam = Camera.main;
-            if (cam == null)
-            {
-                var go = new GameObject("Main Camera") { tag = "MainCamera" };
-                cam = go.AddComponent<Camera>();
-                go.AddComponent<AudioListener>();
-            }
-            cam.backgroundColor = new Color(0.12f, 0.08f, 0.2f);
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.fieldOfView = 50f;
-            var follow = cam.gameObject.GetComponent<CameraFollow>();
-            if (follow == null) follow = cam.gameObject.AddComponent<CameraFollow>();
-            follow.target = target;
-            cam.transform.position = target.position + follow.offset;
-        }
-
-        void BuildLight()
-        {
-            if (FindFirstObjectByType<Light>() != null) return;
-            var go = new GameObject("Sun");
-            var light = go.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.intensity = 1.1f;
-            go.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
         }
 
         // ---- Crates ------------------------------------------------------------------------------
